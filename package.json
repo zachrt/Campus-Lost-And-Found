@@ -1,0 +1,20 @@
+{
+  "name": "campus-lost-and-found",
+  "version": "1.0.0",
+  "description": "Runnable modular prototype for the Campus Lost-and-Found System aligned with the Phase 2 architecture and scope cap (**basic text-based search** and **explicit status updates**, without automated fuzzy matching).",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git@github-school:zachrt/Campus-Lost-And-Found.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}
