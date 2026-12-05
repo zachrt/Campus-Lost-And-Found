@@ -82,6 +82,15 @@ app.post("/api/items", async (req, res) => {
   res.status(result.status).json(result.body);
 });
 
+app.get("/api/items/search", async (req, res) => {
+  const qs = new URLSearchParams(req.query).toString();
+  const target = qs
+    ? `${SEARCH_URL}/items/search?${qs}`
+    : `${SEARCH_URL}/items/search`;
+  const result = await forwardRequest(target, { method: "GET" });
+  res.status(result.status).json(result.body);
+});
+
 app.get("/api/items/:id", async (req, res) => {
   const result = await forwardRequest(
     `${INTAKE_URL}/items/${encodeURIComponent(req.params.id)}`,
@@ -101,15 +110,6 @@ app.patch("/api/items/:id/status", async (req, res) => {
       body: JSON.stringify(req.body || {}),
     },
   );
-  res.status(result.status).json(result.body);
-});
-
-app.get("/api/items/search", async (req, res) => {
-  const qs = new URLSearchParams(req.query).toString();
-  const target = qs
-    ? `${SEARCH_URL}/items/search?${qs}`
-    : `${SEARCH_URL}/items/search`;
-  const result = await forwardRequest(target, { method: "GET" });
   res.status(result.status).json(result.body);
 });
 

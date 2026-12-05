@@ -2,6 +2,7 @@ import csv
 import os
 import sqlite3
 import uuid
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -64,9 +65,9 @@ class StorageBackend:
                         cur.execute(stmt)
                 conn.commit()
         else:
-            with self._connect_sqlite() as conn:
-                conn.executescript(schema_sql)
-                conn.commit()
+            with closing(self._connect_sqlite()) as conn:
+                with conn:
+                    conn.executescript(schema_sql)
 
     def create_item(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         now = utc_now_iso()
@@ -106,22 +107,22 @@ class StorageBackend:
                     )
                 conn.commit()
         else:
-            with self._connect_sqlite() as conn:
-                conn.execute(
-                    """
-                    INSERT INTO items (id, title, description, category, location, status, reported_by, created_at, updated_at)
-                    VALUES (:id, :title, :description, :category, :location, :status, :reported_by, :created_at, :updated_at)
-                    """,
-                    record,
-                )
-                conn.execute(
-                    """
-                    INSERT INTO status_audit_log (item_id, old_status, new_status, changed_by, changed_at)
-                    VALUES (?, ?, ?, ?, ?)
-                    """,
-                    (item_id, None, status, record["reported_by"], now),
-                )
-                conn.commit()
+            with closing(self._connect_sqlite()) as conn:
+                with conn:
+                    conn.execute(
+                        """
+                        INSERT INTO items (id, title, description, category, location, status, reported_by, created_at, updated_at)
+                        VALUES (:id, :title, :description, :category, :location, :status, :reported_by, :created_at, :updated_at)
+                        """,
+                        record,
+                    )
+                    conn.execute(
+                        """
+                        INSERT INTO status_audit_log (item_id, old_status, new_status, changed_by, changed_at)
+                        VALUES (?, ?, ?, ?, ?)
+                        """,
+                        (item_id, None, status, record["reported_by"], now),
+                    )
 
         return record
 
@@ -133,7 +134,7 @@ class StorageBackend:
                     row = cur.fetchone()
                     return dict(row) if row else None
         else:
-            with self._connect_sqlite() as conn:
+            with closing(self._connect_sqlite()) as conn:
                 row = conn.execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
                 return dict(row) if row else None
 
@@ -175,19 +176,19 @@ class StorageBackend:
                     )
                 conn.commit()
         else:
-            with self._connect_sqlite() as conn:
-                conn.execute(
-                    "UPDATE items SET status = ?, updated_at = ? WHERE id = ?",
-                    (target_status, now, item_id),
-                )
-                conn.execute(
-                    """
-                    INSERT INTO status_audit_log (item_id, old_status, new_status, changed_by, changed_at)
-                    VALUES (?, ?, ?, ?, ?)
-                    """,
-                    (item_id, current_status, target_status, changed_by, now),
-                )
-                conn.commit()
+            with closing(self._connect_sqlite()) as conn:
+                with conn:
+                    conn.execute(
+                        "UPDATE items SET status = ?, updated_at = ? WHERE id = ?",
+                        (target_status, now, item_id),
+                    )
+                    conn.execute(
+                        """
+                        INSERT INTO status_audit_log (item_id, old_status, new_status, changed_by, changed_at)
+                        VALUES (?, ?, ?, ?, ?)
+                        """,
+                        (item_id, current_status, target_status, changed_by, now),
+                    )
 
         return self.get_item(item_id), None
 
@@ -231,7 +232,7 @@ class StorageBackend:
                     cur.execute(sql, params)
                     return [dict(r) for r in cur.fetchall()]
         else:
-            with self._connect_sqlite() as conn:
+            with closing(self._connect_sqlite()) as conn:
                 rows = conn.execute(sql, params).fetchall()
                 return [dict(r) for r in rows]
 
